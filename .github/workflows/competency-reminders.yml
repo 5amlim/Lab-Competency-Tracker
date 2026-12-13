@@ -12,7 +12,14 @@ jobs:
           ENDPOINT: ${{ secrets.APP_REMINDER_ENDPOINT }}
           CRON_SECRET: ${{ secrets.APP_CRON_SECRET }}
         run: |
-          test -n "$ENDPOINT" && test -n "$CRON_SECRET"
+          if [[ -z "$ENDPOINT" && -z "$CRON_SECRET" && "$GITHUB_EVENT_NAME" == "schedule" ]]; then
+            echo "::notice::Email reminders are not configured. Scheduled delivery skipped."
+            exit 0
+          fi
+          if [[ -z "$ENDPOINT" || -z "$CRON_SECRET" ]]; then
+            echo "::error::Configure APP_REMINDER_ENDPOINT and APP_CRON_SECRET before sending reminders."
+            exit 1
+          fi
           curl --fail-with-body --retry 2 --request POST \
             --header "x-cron-secret: $CRON_SECRET" \
             "$ENDPOINT"
